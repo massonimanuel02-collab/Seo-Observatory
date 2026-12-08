@@ -3,10 +3,13 @@
 detectar (SQL) -> estratega (Sonnet, JSON) -> tabla diagnosticos (Neon) -> mail (Resend).
 Con SOLO_IMPRIMIR=1 muestra el mail en pantalla: no escribe en la base ni manda nada.
 Con --demo arma el mail con los datos ficticios de agente/demo.json: no necesita base, IA ni claves.
+En esos dos modos, --html además abre en el navegador el mail como llega (el tablero).
 """
 import json
 import os
 import sys
+import tempfile
+import webbrowser
 from datetime import date
 from pathlib import Path
 
@@ -18,12 +21,19 @@ from agente import detectar, estratega, mail
 from agente.config import CLIENTE, MODELO_ESTRATEGA
 
 
+def mostrar(asunto, texto, cuerpo_html):
+    print(asunto, texto, sep="\n\n")
+    if "--html" in sys.argv[1:]:
+        archivo = Path(tempfile.gettempdir(), "observatorio_seo_mail.html")
+        archivo.write_text(f'<meta charset="utf-8"><title>{asunto}</title>{cuerpo_html}', encoding="utf-8")
+        webbrowser.open(archivo.as_uri())
+
+
 def correr(cur, solo_imprimir=False):
     datos = detectar.detectar(cur)
 
     if solo_imprimir:
-        asunto, texto, _ = mail.armar(datos, estratega.recomendar(datos))
-        print(asunto, texto, sep="\n\n")
+        mostrar(*mail.armar(datos, estratega.recomendar(datos)))
         return
 
     if datos["fin"] is None:  # base vacía: no hay semana que guardar, solo el aviso
@@ -74,8 +84,7 @@ def demo():
         t["fin"] = date.fromisoformat(t["fin"])  # psycopg2 devuelve fechas, el JSON texto
     datos = detectar.armar(filas)
     respuesta = estratega.Respuesta.model_validate(ejemplo["respuesta_ia"]).model_dump()
-    asunto, texto, _ = mail.armar(datos, respuesta)
-    print(asunto, texto, sep="\n\n")
+    mostrar(*mail.armar(datos, respuesta))
 
 
 def main():

@@ -102,6 +102,7 @@ def test_ventana_incompleta():
     texto = mails[0]["text"]
     assert "Ventana incompleta: 10 de 14 días" in texto
     assert "21 clics · 1.171 impresiones" in texto and "antes" not in texto and "/a" not in texto
+    assert "Ventana incompleta" in mails[0]["html"] and "antes" not in mails[0]["html"]
     assert base.filas[FIN.isoformat()]["respuesta_ia"] is None
 
 
@@ -139,7 +140,12 @@ def test_hallazgo_inexistente():
     recomendaciones = base.filas[FIN.isoformat()]["respuesta_ia"]["recomendaciones"]
     assert [r["hallazgo_id"] for r in recomendaciones] == [2, 1, 2]  # el 99 se descarta; tope de 3
     assert "Dato: /blog/lumbalgia baja de 14 a 6 clics" in mails[0]["text"]
-    assert "<li>" in mails[0]["html"]
+    # el tablero: tarjetas con flecha y color (posición: subir es empeorar), tabla de páginas y recomendaciones
+    cuerpo = mails[0]["html"]
+    assert "▼ 12 · antes 33" in cuerpo and "▲ 142 · antes 1.029" in cuerpo and "▼ 1,4 pp · antes 3,2 %" in cuerpo
+    assert f'color:{mail.ROJO}">▲ 0,2 · antes 3,9' in cuerpo
+    assert ">/blog/lumbalgia<" in cuerpo and ">-8</b>" in cuerpo
+    assert cuerpo.count("Dato: /blog/lumbalgia baja de 14 a 6 clics") == 2 and "Acción 99" not in cuerpo
 
 
 def test_html_escapado():

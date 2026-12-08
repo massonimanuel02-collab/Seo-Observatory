@@ -18,8 +18,11 @@ Every Monday a GitHub Actions job pulls the week's Search Console data into Post
 
 ```
 pip install -r requirements.txt
-python -m agente --demo
+python -m agente --demo          # prints the plain-text version
+python -m agente --demo --html   # also opens the email as it arrives: a dashboard in HTML
 ```
+
+The email is a small dashboard: four metric cards (clicks, impressions, CTR, position) with week-over-week arrows, a table per kind of finding, and a card per recommendation. It's built with inline styles and wrapping blocks, which is what Gmail and Outlook render, and it goes from four cards in a row on desktop to a 2×2 grid on a phone. The plain-text version below goes in the same email as the fallback.
 
 The demo builds the email from [`agente/demo.json`](agente/demo.json): a fictional physiotherapy clinic, with the rows the SQL queries return for a real week (same columns: clicks, impressions, position, pages). It runs the same code as production from there on: thresholds, finding IDs, text formatting and the email layout. It needs no database, no API key and sends nothing.
 
@@ -190,7 +193,7 @@ Not covered: the SQL itself runs against Postgres and has no automated test. The
    ```
    Fill in `ANTHROPIC_API_KEY`, `RESEND_API_KEY` and `MAIL_DESTINO` in `.env` (without a verified domain, Resend only sends to your own account's address), then try it without writing to the database or sending anything:
    ```
-   SOLO_IMPRIMIR=1 python -m agente
+   SOLO_IMPRIMIR=1 python -m agente --html
    ```
 
 To run every Monday on GitHub Actions, add these under *Settings → Secrets and variables → Actions*: `DATABASE_URL` and `GOOGLE_CREDENTIALS_JSON` (the contents of `credenciales.json`) for ingestion; `AGENTE_DATABASE_URL` (the `agente_rw` connection), `ANTHROPIC_API_KEY`, `RESEND_API_KEY` and `MAIL_DESTINO` for the agent.
@@ -247,7 +250,7 @@ observatorio_seo/
 │   ├── detectar.py           # Runs the SQL and builds the week's findings
 │   ├── estratega.py          # Claude interprets the findings (validated JSON)
 │   ├── reglas_seo.md         # The model's instructions: data rules and output format
-│   ├── mail.py               # Builds the email and sends it with Resend
+│   ├── mail.py               # Builds the email (HTML dashboard + plain text) and sends it with Resend
 │   └── demo.json             # Synthetic week for python -m agente --demo
 ├── app.py                    # Streamlit dashboard
 ├── test_app.py               # Dashboard tests, no database needed
